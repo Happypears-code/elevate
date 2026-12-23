@@ -16,8 +16,10 @@
   // A small line at the foot of client pages. The owner switches it off under Setup, Customize, Client portal.
   const foot = () => ((S.settings.studio || {}).credit === false || new URLSearchParams(location.search).get('embed') === '1' ? '' : `<a class="made-with" href="${ELEVATE_URL}" target="_blank" rel="noopener">Made with <b>Elevate</b></a>`);
   const head = () => (applyLook(S.settings && S.settings.studio && S.settings.studio.look), '') + (() => { const br = (S.settings.custom || {}).brand || (S.settings.studio || {}).brand || {}, logo = brandImg(br.logo), fav = document.getElementById('fav'); if (fav && brandImg(br.icon)) fav.href = brandImg(br.icon);
-    return `<div class="pub-head">${logo ? `<img class="brand-logo" src="${esc(logo)}" alt="${esc(S.settings.studio.name)}">` : `<div class="brand-mark">${esc((S.settings.studio.name || 'S').trim().charAt(0).toUpperCase())}</div><b style="font-family:var(--font-display);font-size:17px">${esc(S.settings.studio.name)}</b>`}</div>`; })();
+    return `<div class="pub-head${headCls()}">${logo ? `<img class="brand-logo" src="${esc(logo)}" alt="${esc(S.settings.studio.name)}">` : `<div class="brand-mark">${esc((S.settings.studio.name || 'S').trim().charAt(0).toUpperCase())}</div><b style="font-family:var(--font-display);font-size:17px">${esc(S.settings.studio.name)}</b>`}</div>`; })();
 
+  // The logo's size and place are the portal's own choice (Customize, Client portal).
+  function headCls() { const st = PAGE === 'portal' ? portalCfg().style || {} : {}; return (['lg', 'xl'].includes(st.logoSize) ? ' lg-' + st.logoSize : '') + (st.logoAlign === 'center' ? ' lg-center' : ''); }
   /* ---------- portal ---------- */
   if (PAGE === 'portal') {
     const base = '/api/public/portal/' + encodeURIComponent(KEY);
@@ -26,6 +28,7 @@
     selectProposal = (pr, packageId, addonIds) => { OPS.push({ op: 'select', id: pr.id, packageId, addonIds }); };
     signContract = (c, sig) => { OPS.push({ op: 'sign', id: c.id, sig }); };
     payPart = (inv, partId) => { OPS.push({ op: 'payTest', invoiceId: inv.id, partId }); };
+    saidPaid = (inv, partId) => { OPS.push({ op: 'saidPaid', invoiceId: inv.id, partId }); };
     submitForm = (fs, answers) => { OPS.push({ op: 'form', id: fs.id, answers }); };
     receiveMessage = (p, body) => { OPS.push({ op: 'message', body }); };
     bookAppt = (type, date, slot, who) => { OPS.push({ op: 'book', typeId: type.id, date, slot, notes: who.notes || '', answers: who.answers || [] }); return { start: `${date}T${hmStr(slot)}`, end: `${date}T${hmStr(slot + type.duration)}` }; };
@@ -35,13 +38,15 @@
       catch (e) { toast(e.message, 'bad'); }
       render();
     };
+    ddLoad = async (kind, id) => (await pub('GET', `${base}/page/${kind}/${encodeURIComponent(id)}`)).html;
     const openDoc = ACT['portal.doc'];
     // Recording that a document was opened must never redraw the page: the client may already be typing.
     ACT['portal.doc'] = d => { pub('POST', base + '/ops', { ops: [{ op: 'viewed', kind: d.kind, id: d.id }] }).catch(() => { }); openDoc(d); };
     ACT['portal.stripe'] = async (d, el) => {
-      const box = document.getElementById('ap-consent'), save = d.provider === 'stripe' && !!(box && box.checked);
+      const own = document.getElementById('tip-own'); if (own && d.provider === 'stripe') { const n = Math.round(Number(String(own.value).replace(/[^0-9.]/g, '')) * 100) / 100; if (own.value.trim() && !(n >= 1 && n <= 5000)) return toast('Enter a tip between ' + money(1) + ' and ' + money(5000) + '.', 'bad'); TIPADD.amt = n || 0; }
+      const tip = d.provider === 'stripe' && TIPADD.part === d.part ? TIPADD.amt : 0, box = document.getElementById('ap-consent'), save = d.provider === 'stripe' && !!(box && box.checked);
       el.disabled = true; el.innerHTML = '<span class="spin"></span> Opening secure checkout';
-      try { const r = await pub('POST', base + '/checkout', { invoiceId: d.inv, partId: d.part, provider: d.provider || 'stripe', save }); location.href = r.url; }
+      try { const r = await pub('POST', base + '/checkout', { invoiceId: d.inv, partId: d.part, provider: d.provider || 'stripe', save, tip }); location.href = r.url; }
       catch (e) { toast(e.message, 'bad'); render(); }
     };
     const tipGo = async (amt, el) => {
