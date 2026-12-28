@@ -196,11 +196,11 @@ const csvCell = v => { const s = String(v ?? ''); return /[",\n]/.test(s) ? '"' 
 const toCSV = rows => rows.map(r => r.map(csvCell).join(',')).join('\n');
 
 /* ---------- state ---------- */
-const KEYS = ['settings', 'contacts', 'projects', 'invoices', 'contracts', 'proposals', 'forms', 'formSends', 'emailTpls', 'contractTpls', 'planTpls', 'packages', 'addons', 'workflows', 'runs', 'tasks', 'messages', 'appts', 'expenses', 'time', 'texts', 'hub', 'subscribers', 'campaigns', 'agreements', 'orders', 'autolog'];
+const KEYS = ['settings', 'contacts', 'projects', 'invoices', 'contracts', 'proposals', 'forms', 'formSends', 'emailTpls', 'contractTpls', 'planTpls', 'packages', 'addons', 'workflows', 'runs', 'tasks', 'messages', 'appts', 'expenses', 'time', 'texts', 'hub', 'subscribers', 'campaigns', 'agreements', 'orders', 'autolog', 'igPeople'];
 let S = {};
 /* True when this code runs in the hosted app (a real server keeps the data and runs automations). */
 const HOSTED = typeof window !== 'undefined' && !!window.__HOSTED__;
-const V = { route: 'dashboard', id: null, tab: 'overview', mode: 'studio', portalProject: null, pipeView: 'board', calMonth: null, f: {}, lf: { show: 'leads', q: '', stage: '', src: '', sort: 'created', dir: -1, more: {}, n: 100, view: '' } };
+const V = { route: 'dashboard', id: null, tab: 'overview', mode: 'studio', portalProject: null, pipeView: 'board', calMonth: null, f: {}, lf: { show: 'all', q: '', stage: '', src: '', sort: 'created', dir: -1, more: {}, n: 100, view: '' } };
 
 /* ---------- saving one record at a time ----------
    Two copies of the data can change at once: this browser and the server (another person, a client signing, an automation).
